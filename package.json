@@ -1,0 +1,43 @@
+{
+  "name": "@titusefferian/experiment-cdktn-package",
+  "version": "0.1.0",
+  "description": "Shared CDKTN (CDK Terrain) construct: one small public EC2 app host plus a user-data builder",
+  "license": "MPL-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TitusEfferian/experiment-cdktn-package.git"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "files": [
+    "lib"
+  ],
+  "scripts": {
+    "get": "cdktn get",
+    "build": "tsc -p tsconfig.build.json",
+    "test": "jest",
+    "prepare": "npm run build"
+  },
+  "engines": {
+    "node": ">=22.0"
+  },
+  "peerDependencies": {
+    "@cdktn/provider-aws": "^26.1.0",
+    "cdktn": "^0.25.2",
+    "constructs": "^10.6.0"
+  },
+  "devDependencies": {
+    "@cdktn/provider-aws": "26.1.0",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^26.6.12",
+    "cdktn": "0.25.2",
+    "cdktn-cli": "0.25.2",
+    "constructs": "10.8.1",
+    "jest": "^30.5.2",
+    "ts-jest": "^29.4.15",
+    "typescript": "^6.0.3"
+  }
+}

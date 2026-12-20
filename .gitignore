@@ -1,0 +1,10 @@
+node_modules
+lib
+*.tsbuildinfo
+cdktf.out
+cdktf.log
+.terraform
+*.tfstate
+*.tfstate.*
+*.tgz
+.npmrc
