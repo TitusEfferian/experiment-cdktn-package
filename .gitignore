@@ -8,3 +8,4 @@ cdktf.log
 *.tfstate.*
 *.tgz
 .npmrc
+dist-test
