@@ -1,0 +1,7 @@
+{
+  "cdktf": "0.25.2",
+  "providers": {
+    "ec2-instance": "6.4.1",
+    "vpc": "6.9.0"
+  }
+}
