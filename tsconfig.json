@@ -7,7 +7,7 @@
     "inlineSources": true,
     "isolatedModules": true,
     "lib": [
-      "es2018"
+      "es2025"
     ],
     "module": "CommonJS",
     "noEmit": true,
@@ -23,7 +23,7 @@
     "strictNullChecks": true,
     "strictPropertyInitialization": true,
     "stripInternal": true,
-    "target": "ES2018",
+    "target": "ES2025",
     "types": [
       "node",
       "jest"

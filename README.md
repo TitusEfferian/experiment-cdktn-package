@@ -343,7 +343,7 @@ and constructs from one are not recognised by the other.
 
 ## Development
 
-Requires Node.js >= 22. `cdktn-cli` is a devDependency; always use it through `npx cdktn` or the
+Requires Node.js >= 26. `cdktn-cli` is a devDependency; always use it through `npx cdktn` or the
 npm scripts.
 
 ```sh

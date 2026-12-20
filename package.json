@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "description": "Shared CDKTN (CDK Terrain) construct: one small public EC2 app host plus a user-data builder",
   "license": "MPL-2.0",
+  "type": "commonjs",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/TitusEfferian/experiment-cdktn-package.git"
@@ -22,7 +23,7 @@
     "prepare": "npm run build"
   },
   "engines": {
-    "node": ">=22.0"
+    "node": ">=26.0.0"
   },
   "peerDependencies": {
     "@cdktn/provider-aws": "^26.1.0",

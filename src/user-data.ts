@@ -41,7 +41,8 @@ export function renderTemplate(
         `Invalid placeholder key "${key}": use upper-case letters, digits and underscores only.`,
       );
     }
-    text = text.split(`__${key}__`).join(toLf(String(value)));
+    const replacement = toLf(String(value));
+    text = text.replaceAll(`__${key}__`, () => replacement);
   }
   const leftover = text.match(/__[A-Z0-9]+(?:_[A-Z0-9]+)*__/);
   if (leftover) {
