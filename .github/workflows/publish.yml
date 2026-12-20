@@ -1,0 +1,99 @@
+name: publish
+run-name: Publish v${{ inputs.version }} by @${{ github.actor }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to publish, without a leading v (e.g. 0.1.0 or 1.0.0-beta.1)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-npm
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Require main
+        if: github.ref != 'refs/heads/main'
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          echo "::error::Publishing is only allowed from refs/heads/main, got $REF"
+          exit 1
+
+      # The input is passed through env, never interpolated into a script.
+      - name: Validate version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          RE='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-((0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(\.(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*))?$'
+          if [[ ! "$VERSION" =~ $RE ]]; then
+            echo "::error::Invalid version. Expected MAJOR.MINOR.PATCH with an optional -prerelease part, no leading v, no build metadata (e.g. 0.1.0 or 1.0.0-beta.1)"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@titusefferian'
+          package-manager-cache: false
+
+      - run: npm ci
+
+      - name: Set version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          npm version "$VERSION" --no-git-tag-version --allow-same-version
+          ACTUAL="$(node -p "require('./package.json').version")"
+          if [ "$ACTUAL" != "$VERSION" ]; then
+            echo "::error::package.json version is $ACTUAL, expected $VERSION"
+            exit 1
+          fi
+
+      - name: Smoke check
+        run: |
+          node --input-type=commonjs -e 'const assert = require("node:assert/strict"); const m = require("."); const types = { function: ["Ec2AppHost", "assertUserDataSize", "buildUserDataScript", "escapeTerraformTemplate", "renderTemplate"], string: ["DEFAULT_INSTANCE_TYPE", "DEFAULT_AMI_SSM_PARAMETER", "DEFAULT_INGRESS_DESCRIPTION", "APP_DIR", "DEFAULT_SERVICE_NAME"], number: ["MAX_NAME_LENGTH", "MAX_USER_DATA_BYTES"] }; for (const [type, names] of Object.entries(types)) for (const name of names) assert.equal(typeof m[name], type, name); assert.ok(Array.isArray(m.DEFAULT_INGRESS_CIDRS), "DEFAULT_INGRESS_CIDRS"); console.log("exports ok");'
+
+      - run: npm pack --dry-run
+
+      - name: Publish
+        env:
+          VERSION: ${{ inputs.version }}
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG=latest
+          if [[ "$VERSION" == *-* ]]; then
+            TAG=next
+          fi
+          npm publish --tag "$TAG"
+
+  release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create tag and release
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ARGS=()
+          if [[ "$VERSION" == *-* ]]; then
+            ARGS+=(--prerelease)
+          fi
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes "${ARGS[@]}"
