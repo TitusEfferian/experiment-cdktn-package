@@ -1,0 +1,13 @@
+{
+  "$schema": "https://raw.githubusercontent.com/open-constructs/cdk-terrain/v0.25.2/cdktf.schema.json",
+  "language": "typescript",
+  "app": "node -e \"\"",
+  "codeMakerOutput": "src/gen",
+  "sendCrashReports": "false",
+  "sendUsageTelemetry": "false",
+  "terraformProviders": [],
+  "terraformModules": [
+    "terraform-aws-modules/vpc/aws@6.9.0",
+    "terraform-aws-modules/ec2-instance/aws@6.4.1"
+  ]
+}
