@@ -365,7 +365,7 @@ npm pack --dry-run
 | `tsconfig.json`            | Type-checks sources and tests (`noEmit`); used by ts-jest and editors         |
 | `tsconfig.build.json`      | Emits `src/` to `lib/` without inline source maps                            |
 | `lib/`                     | Build output; ignored by git, the only folder shipped in the npm package      |
-| `.github/workflows/ci.yml` | `npm ci`, build and test on pull requests and pushes to `main`, Node 22       |
+| `.github/workflows/ci.yml` | `npm ci`, build and test on pull requests and pushes to `main`, Node 26       |
 
 Notes:
 
