@@ -395,6 +395,7 @@ npm scripts.
 ```sh
 npm ci           # also builds, through the prepare script
 npm run build    # tsc -p tsconfig.build.json: src/ -> lib/
+npm test         # compile to dist-test/, run the unit tests, enforce coverage
 npm run get      # regenerate src/gen from cdktf.json (only after changing a module version)
 npm pack --dry-run
 ```
@@ -408,9 +409,47 @@ npm pack --dry-run
 | `cdktf.json`                    | Only drives `cdktn get`: the two pinned modules and `codeMakerOutput`                              |
 | `tsconfig.json`                 | Type-checks the sources (`noEmit`); used by editors                                                |
 | `tsconfig.build.json`           | Emits `src/` to `lib/` without inline source maps                                                  |
+| `tsconfig.test.json`            | Emits `src/` and `test/` to `dist-test/` with source maps, for `npm test`                          |
+| `test/*.test.ts`                | Unit tests, one file per source file; `test/fixtures.ts` holds the shared inputs                   |
+| `dist-test/`                    | Test build output; ignored by git, recreated by every `npm test`                                   |
 | `lib/`                          | Build output; ignored by git, the only folder shipped in the npm package                           |
 | `.github/workflows/ci.yml`      | `npm ci` and build on pull requests and pushes to `main`, Node 26                                  |
 | `.github/workflows/publish.yml` | Manually triggered publish to GitHub Packages, then tag and release; see [Publishing](#publishing) |
+
+### Tests
+
+`npm test` uses only what ships with Node.js: the `node:test` runner, `node:assert` and the
+built-in coverage report. There is no test framework, coverage tool or TypeScript loader among the
+dependencies.
+
+- **Compile, then test.** Node's type stripping cannot load `src/*.ts` directly: the package is
+  CommonJS (`"type": "commonjs"`) while the sources use `import`/`export` and extensionless
+  relative imports. The `pretest` script therefore deletes `dist-test/` and compiles `src/` and
+  `test/` into it with `tsc -p tsconfig.test.json`; `test` then runs
+  `dist-test/test/**/*.test.js`. Source maps make failures and the coverage report point at the
+  `.ts` files.
+- **Coverage threshold.** The run fails when line, branch or function coverage drops below 80 %
+  (`--test-coverage-lines`, `--test-coverage-branches`, `--test-coverage-functions`). The
+  threshold applies to the total over the hand-written files: `src/index.ts`,
+  `src/ec2-app-host.ts` and `src/user-data.ts`.
+- **`src/gen` is excluded.** The generated bindings are `cdktn get` output and are left out of
+  the report and of the threshold.
+- **Why the globs come in pairs.** Node filters coverage twice, once on the compiled path
+  (`dist-test/src/...js`) and once on the source-mapped path (`src/...ts`). A file is reported
+  only if an include pattern matches both, hence the two `--test-coverage-include` and two
+  `--test-coverage-exclude` flags. With a single include pattern the report is empty and the
+  thresholds pass vacuously.
+- `--test-coverage-include-all` is not used: with this layout it lists the compiled
+  `dist-test/src/*.js` files a second time at 0 %. A source file shows up in the report once
+  something loads it; `test/index.test.ts` loads all three through `src/index.ts`.
+- `src/index.ts` reports line 18 as uncovered although every export is exercised. The line is the
+  closing `} from "./user-data";` of a re-export and holds no executable code.
+- The construct is synthesised with `Testing.app` and `Testing.synth` from `cdktn`; the tests
+  assert on the parsed JSON. Nothing needs the `terraform` binary, AWS credentials or network
+  access. Modules are found by their `source`, because their keys carry a hash.
+- Tests live outside `src/`, so `tsconfig.build.json` never compiles them into `lib/` and they
+  are not published.
+- The tests run locally only for now; the CI workflow does not call `npm test` yet.
 
 Notes:
 
